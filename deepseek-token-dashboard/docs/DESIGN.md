@@ -8,7 +8,7 @@
 在 DSH Web 界面（http://127.0.0.1:3080）的左下角，实时显示：
 
 - 当前会话（当前选中的 session）的 Token 使用量（输入 / 输出 / 缓存读取 / 缓存写入 / 合计）
-- 预估花费（人民币，标注“估算”，按 deepseek-chat 官方单价，价格可配置）
+- 预估花费（人民币，标注“估算”，按 deepseek-v4-flash 实际账单单价，价格可配置）
 - DeepSeek 账户剩余额度（总额 / 赠送余额 / 充值余额 / 是否可用）
 
 ## 2. 架构总览
@@ -89,15 +89,17 @@
 `cacheReadTokens`（可选）、`cacheWriteTokens`（可选）、`reasoningTokens`（可选，并入输出）。
 计费输入 = input + cacheRead + cacheWrite。
 
-**花费估算**（deepseek-chat 官方单价，每百万 token，人民币）：
+**花费估算**（deepseek-v4-flash 实际账单单价，每百万 token，人民币；2026-08-16 平台消费明细逐项反推）：
 
 ```js
-rates = { inputMissCnyPerM: 2, inputHitCnyPerM: 0.5, outputCnyPerM: 8 }
+rates = { inputMissCnyPerM: 1, inputHitCnyPerM: 0.02, outputCnyPerM: 2 }
 cost = (input + cacheWrite) / 1e6 * inputMiss + cacheRead / 1e6 * inputHit + output / 1e6 * output
 ```
 
-（DeepSeek 无独立 cache-write 单价，缓存写入按未命中输入价计。注：官方 2026-08-17 调价，
-默认值取现行官方价，可用环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES` 覆盖，JSON 字符串。）
+（DeepSeek 无独立 cache-write 单价，缓存写入按未命中输入价计。实际账单明细：
+缓存未命中 ¥1/M、缓存命中 ¥0.02/M、输出 ¥2/M——与 deepseek-chat 官方价差异很大，
+缓存命中仅约未命中的 1/50。官方调价或换模型时用环境变量
+`DEEPSEEK_TOKEN_DASHBOARD_RATES` 覆盖，如 deepseek-v4-pro 为 ¥3 / ¥0.025 / ¥6。）
 
 **余额解析**：取 `balance_infos[0]`（或首个匹配 `CNY` 的项），保留字符串金额与
 `is_available`；字段缺失时容错为 `null`/缺省，不抛异常。

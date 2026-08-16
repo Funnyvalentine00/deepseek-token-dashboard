@@ -37,11 +37,12 @@ pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 | 项 | 方式 | 默认 |
 |---|---|---|
 | API Key | 复用宿主凭据 `DEEPSEEK_API_KEY`（`$HOME/.dsh/.credentials.yaml` 或环境变量） | — |
-| 单价（¥/百万 token） | 环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`，JSON 字符串，如 `{"inputMissCnyPerM":2,"inputHitCnyPerM":0.5,"outputCnyPerM":8}` | deepseek-chat 官方现行价 |
+| 单价（¥/百万 token） | 环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`，JSON 字符串，如 `{"inputMissCnyPerM":1,"inputHitCnyPerM":0.02,"outputCnyPerM":2}` | deepseek-v4-flash 实际账单单价（¥1 / ¥0.02 / ¥2，2026-08-16 账单校准） |
 | 余额刷新间隔 | 代码常量 `BALANCE_INTERVAL_MS`（lib/index.js） | 60s |
 
-> 花费为估算值：DeepSeek 无独立缓存写入价，缓存写入按“未命中输入”单价计。
-> 官方 2026-08-17 调价后请用 `DEEPSEEK_TOKEN_DASHBOARD_RATES` 覆盖默认单价。
+> 花费为估算值：按 deepseek-v4-flash 实际账单单价（未命中输入 ¥1/M、缓存命中 ¥0.02/M、
+> 输出 ¥2/M，依据平台消费明细逐项反推）；缓存写入无独立单价，按“未命中输入”计。
+> 官方调价后用 `DEEPSEEK_TOKEN_DASHBOARD_RATES` 覆盖（如换用 deepseek-v4-pro：¥3 / ¥0.025 / ¥6）。
 
 ## 开发
 
