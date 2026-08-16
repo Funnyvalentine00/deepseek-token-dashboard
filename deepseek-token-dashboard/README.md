@@ -37,12 +37,13 @@ pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 | 项 | 方式 | 默认 |
 |---|---|---|
 | API Key | 复用宿主凭据 `DEEPSEEK_API_KEY`（`$HOME/.dsh/.credentials.yaml` 或环境变量） | — |
-| 单价（¥/百万 token） | 环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`，JSON 字符串，如 `{"inputMissCnyPerM":1,"inputHitCnyPerM":0.02,"outputCnyPerM":2}` | deepseek-v4-flash 实际账单单价（¥1 / ¥0.02 / ¥2，2026-08-16 账单校准） |
+| 单价（¥/百万 token） | **自动**：按当前模型从内置单价表选取；环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`（JSON）可显式覆盖（优先级最高） | 按模型：v4-flash ¥1/¥0.02/¥2、v4-pro ¥3/¥0.025/¥6、chat ¥2/¥0.5/¥8、reasoner ¥4/¥1/¥16 |
+| 模型自动重读 | 随 60s 刷新周期读取 `agentDefaultModel` 当前选择 | 60s |
 | 余额刷新间隔 | 代码常量 `BALANCE_INTERVAL_MS`（lib/index.js） | 60s |
 
-> 花费为估算值：按 deepseek-v4-flash 实际账单单价（未命中输入 ¥1/M、缓存命中 ¥0.02/M、
-> 输出 ¥2/M，依据平台消费明细逐项反推）；缓存写入无独立单价，按“未命中输入”计。
-> 官方调价后用 `DEEPSEEK_TOKEN_DASHBOARD_RATES` 覆盖（如换用 deepseek-v4-pro：¥3 / ¥0.025 / ¥6）。
+> 花费为估算值：按**当前模型的单价**（v4-flash / v4-pro 依据 2026-08-16 平台消费明细逐项反推，
+> chat / reasoner 为官方公开价）计算，界面与 tooltip 会标注所用模型；缓存写入无独立单价，
+> 按“未命中输入”计。官方调价时更新内置 `MODEL_PRICES` 表（lib/rates.js）即可。
 
 ## 开发
 

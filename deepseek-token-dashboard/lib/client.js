@@ -70,9 +70,12 @@ window.__ModuleLoader__.load({
         ? (b.currency === 'CNY' ? '¥' : b.currency + ' ') + b.total + (b.isAvailable ? '' : '（不可用）')
         : (dash.balanceError ? '不可用：' + dash.balanceError : '获取中…')
 
+      var model = dash.model || 'unknown'
+      var shortModel = model.replace(/^deepseek-/, '')
+
       var tip = '当前会话 Token ' + fmtNum(t.total) +
         '（输入 ' + fmtNum(t.input) + ' / 输出 ' + fmtNum(t.output) + ' / 缓存 ' + fmtNum((t.cacheRead || 0) + (t.cacheWrite || 0)) + '）' +
-        ' · 花费 ¥' + fmtMoney(cost) +
+        ' · 花费 ¥' + fmtMoney(cost) + '（按 ' + model + ' 单价估算）' +
         ' · 余额 ' + balanceTip
 
       if (!wide) {
@@ -98,7 +101,11 @@ window.__ModuleLoader__.load({
             dot,
             'Token ',
             React.createElement('span', { style: { color: C.label, fontWeight: 600, fontVariantNumeric: 'tabular-nums' } }, fmtNum(t.total))),
-          React.createElement('span', { style: { color: C.label, fontVariantNumeric: 'tabular-nums' } }, '¥' + fmtMoney(cost))),
+          React.createElement('span', { style: { color: C.label, fontVariantNumeric: 'tabular-nums', display: 'flex', alignItems: 'baseline', gap: 4 } },
+            '¥' + fmtMoney(cost),
+            model !== 'unknown'
+              ? React.createElement('span', { style: { color: C.label2, fontSize: 10 } }, shortModel)
+              : null)),
         // 第二行：Token 构成堆叠条
         React.createElement('div', { key: 'comp', style: BAR_STYLE },
           visible.length === 0
