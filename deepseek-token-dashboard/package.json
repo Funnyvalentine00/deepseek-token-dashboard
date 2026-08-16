@@ -1,6 +1,6 @@
 {
   "name": "deepseek-token-dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DSH Web 左下角实时显示当前会话 Token 用量、预估花费与 DeepSeek 账户余额的静态 Cordis 插件",
   "license": "MIT",
   "main": "lib/index.js",

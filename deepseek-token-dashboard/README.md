@@ -11,14 +11,15 @@ Token 使用量、预估花费与 DeepSeek 账户剩余额度。
   可通过环境变量调整单价（见下）。
 - **账户余额**：DeepSeek 官方 `GET /user/balance`，显示总额 / 赠送 / 是否可用；
   每 60 秒刷新。
-- 左下角浮动面板，可折叠为小芯片；点击展开。
+- 左下角浮动面板，可折叠为小芯片；点击展开；支持拖拽移动（位置记忆在浏览器本地）。
+- 视觉：Token 构成堆叠进度条（输入/输出/缓存读/缓存写）+ 花费/余额利用率进度条（按比例变色）。
 
 ## 安装
 
 ```bash
 # 1. 安装包到 profile（本仓库已打包为 .tgz 并安装，见 docs/INSTALL.md）
 cd "$HOME\.dsh\profiles\web"
-pnpm add <path-to>/deepseek-token-dashboard-1.0.0.tgz
+pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 
 # 2. 在 profile 的 package.json 中把 "deepseek-token-dashboard" 追加到 dsh.profile.bundles
 #    （包已内置 dsh.bundle.patch 声明与 cordis.patch.yml，启动器挂载插件行，无需额外配置）
