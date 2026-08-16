@@ -13,6 +13,7 @@
     "lib",
     "docs",
     "README.md",
+    "LICENSE",
     "cordis.patch.yml"
   ],
   "dependencies": {
