@@ -4,3 +4,8 @@
 
 *.csv
 
+
+# organized folders
+private/
+releases/
+
