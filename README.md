@@ -7,7 +7,7 @@
 | 路径 | 说明 |
 |---|---|
 | `deepseek-token-dashboard/` | 插件源码（CommonJS 静态 Cordis 插件；已发布 GitHub：`Funnyvalentine00/deepseek-token-dashboard`） |
-| `releases/` | 各版本打包产物 `.tgz`，最新为 `deepseek-token-dashboard-1.4.0.tgz` |
+| `releases/` | 各版本打包产物 `.tgz`，最新为 `deepseek-token-dashboard-1.5.0.tgz` |
 | `docs/specs/` | 设计文档（架构/数据流/测试策略） |
 | `docs/plans/` | 实现计划（TDD 任务分解） |
 
@@ -37,9 +37,10 @@ git checkout master
 git push origin publish/dashboard:main
 ```
 
-## 特性速览（v1.4.0）
+## 特性速览（v1.5.0）
 
 - 当前会话 Token 用量（输入/输出/缓存），实时投影推送
-- 预估花费：**按当前模型自动选价**（内置 `MODEL_PRICES`：v4-flash / v4-pro / chat / reasoner），环境变量可显式覆盖
+- 预估花费：**按当前模型 + 当前时段自动选价**（内置 `MODEL_PRICES`：v4-flash / v4-pro 峰谷结构，
+  chat / reasoner 平铺价；v4 峰谷定价 2026-08-17 00:00 起按北京时间高峰/空闲自动生效），环境变量可显式覆盖
 - 账户余额：DeepSeek 官方 `/user/balance`，60s 刷新
 - UI：侧边栏底部"设置"旁紧凑读数 + 进度条，收起态圆点
