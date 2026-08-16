@@ -632,6 +632,12 @@ Expected: 产出 `deepseek-token-dashboard-1.0.0.tgz`；`tar -tzf` 验证包含 
 
 编辑 `C:\Users\XHDN\.dsh\profiles\web\package.json` 的 `dsh.profile.bundles` 追加 `"deepseek-token-dashboard"`。
 
+> 注意：dsh 启动器（dsh-app-boot `loadProfile`）要求每个 bundle 包的 package.json 声明
+> `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }` 且该 patch 文件挂载插件行
+> （`- insert: [{ id: deepseek-token-dashboard, name: deepseek-token-dashboard }]`），
+> 否则启动抛 “declares no dsh.bundle”。本包已内置（见 Task 7 的 cordis.patch.yml 与
+> package.json 的 `dsh.bundle` 字段）。
+
 - [ ] **Step 4: 验证安装就绪**
 
 Run: `node -e "console.log(require.resolve('deepseek-token-dashboard', { paths: ['C:/Users/XHDN/.dsh/profiles/web'] }))"`

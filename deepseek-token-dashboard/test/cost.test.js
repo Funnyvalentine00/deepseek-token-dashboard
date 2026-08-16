@@ -29,3 +29,11 @@ test('estimateCost 小用量为小数', () => {
   assert.equal(c.output, 0.004)
   assert.equal(c.total, 0.006)
 })
+
+test('estimateCost 非有限输入返回零花费（NaN 防泄漏）', () => {
+  const t = { input: NaN, output: 1, cacheRead: 0, cacheWrite: 0, total: NaN, calls: 1 }
+  assert.deepEqual(estimateCost(t, R), { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 })
+  const badRates = { inputMissCnyPerM: NaN, inputHitCnyPerM: 0.5, outputCnyPerM: 8 }
+  assert.deepEqual(estimateCost({ input: 1, output: 1, cacheRead: 0, cacheWrite: 0, total: 2, calls: 1 }, badRates),
+    { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 })
+})

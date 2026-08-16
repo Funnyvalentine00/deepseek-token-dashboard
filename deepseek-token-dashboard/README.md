@@ -16,13 +16,16 @@ Token 使用量、预估花费与 DeepSeek 账户剩余额度。
 ## 安装
 
 ```bash
-# 1. 安装包到 profile（本仓库已执行）
+# 1. 安装包到 profile（本仓库已打包为 .tgz 并安装，见 docs/INSTALL.md）
 cd "$HOME\.dsh\profiles\web"
 pnpm add <path-to>/deepseek-token-dashboard-1.0.0.tgz
 
 # 2. 在 profile 的 package.json 中把 "deepseek-token-dashboard" 追加到 dsh.profile.bundles
-# 3. 重启 dsh 服务（Host 插件与 Client bundle 均在启动时加载）
+#    （包已内置 dsh.bundle.patch 声明与 cordis.patch.yml，启动器挂载插件行，无需额外配置）
+# 3. 重启 dsh 服务（Host 插件与 Client bundle 均在启动时加载），刷新浏览器页面
 ```
+
+> PowerShell 执行策略默认拦截 `npm.ps1`/`pnpm.ps1`，请改用 `npm.cmd`/`pnpm.cmd`。
 
 详细步骤与卸载/故障排查见 [docs/INSTALL.md](docs/INSTALL.md)。
 

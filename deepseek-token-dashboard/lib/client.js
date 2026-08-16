@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
         position: 'fixed',
         left: 16,
         bottom: 16,
-        zIndex: 2147483000,
+        zIndex: 1000,
         pointerEvents: 'auto',
         fontSize: 12,
         lineHeight: '18px',
@@ -73,7 +73,7 @@ window.__ModuleLoader__.load({
       var setOpen = openState[1]
 
       if (!dash) {
-        return React.createElement('div', { style: chipStyle(), onClick: function () { setOpen(!open) } }, 'Token 仪表盘')
+        return React.createElement('div', { style: chipStyle(), title: '等待会话数据…' }, 'Token 仪表盘')
       }
       if (!open) {
         var totalTokens = (dash.tokens && dash.tokens.total) || 0
@@ -91,7 +91,9 @@ window.__ModuleLoader__.load({
       var balanceLine
       var balanceColor = C.label
       if (b && b.total !== null) {
-        balanceLine = '¥' + b.total + (b.granted !== null ? '（赠 ' + b.granted + '）' : '') + (b.isAvailable ? '' : '（不可用）')
+        var symbol = b.currency === 'CNY' ? '¥' : (b.currency + ' ')
+        balanceLine = symbol + b.total + (b.granted !== null ? '（赠 ' + b.granted + '）' : '') + (b.isAvailable ? '' : '（不可用）')
+        if (dash.balanceError) balanceLine += '（刷新失败）'
         balanceColor = b.isAvailable ? C.ok : C.warn
       } else if (dash.balanceError) {
         balanceLine = '不可用：' + dash.balanceError

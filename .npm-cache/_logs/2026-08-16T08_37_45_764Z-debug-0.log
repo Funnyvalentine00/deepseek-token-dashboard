@@ -1,0 +1,36 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.13.0
+2 info using node@v24.17.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:E:\dsh测试工作区\deepseek-token-dashboard\.npmrc
+5 silly config load:file:C:\Users\XHDN\.npmrc
+6 silly config load:file:C:\Users\XHDN\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm install
+8 verbose argv "install" "--cache" "E:\\dsh测试工作区\\.npm-cache" "--no-audit" "--no-fund"
+9 verbose logfile logs-max:10 dir:E:\dsh测试工作区\.npm-cache\_logs\2026-08-16T08_37_45_764Z-
+10 verbose logfile E:\dsh测试工作区\.npm-cache\_logs\2026-08-16T08_37_45_764Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4496293888 maxSize:1124073472 maxEntrySize:562036736
+13 silly idealTree buildDeps
+14 silly fetch manifest zod@^4.4.3
+15 silly packumentCache full:https://registry.npmmirror.com/zod cache-miss
+16 http fetch GET 200 https://registry.npmmirror.com/npm 121ms
+17 http fetch GET 200 https://registry.npmmirror.com/zod 136ms (cache miss)
+18 silly packumentCache full:https://registry.npmmirror.com/zod set size:453403 disposed:false
+19 silly placeDep ROOT zod@4.4.3 OK for: deepseek-token-dashboard@1.0.0 want: ^4.4.3
+20 silly reify moves {}
+21 http cache zod@https://registry.npmmirror.com/zod/-/zod-4.4.3.tgz 0ms (cache hit)
+22 silly tarball no local data for zod@https://registry.npmmirror.com/zod/-/zod-4.4.3.tgz. Extracting by manifest.
+23 http fetch GET 200 https://cdn.npmmirror.com/packages/zod/4.4.3/zod-4.4.3.tgz 864ms (cache miss)
+24 silly ADD node_modules/zod
+25 verbose cwd E:\dsh测试工作区\deepseek-token-dashboard
+26 verbose os Windows_NT 10.0.26200
+27 verbose node v24.17.0
+28 verbose npm  v11.13.0
+29 notice
+29 notice New major version of npm available! 11.13.0 -> 12.0.2
+29 notice Changelog: https://github.com/npm/cli/releases/tag/v12.0.2
+29 notice To update run: npm install -g npm@12.0.2
+29 notice  { force: true, Symbol(proc-log.meta): true }
+30 verbose exit 0
+31 info ok

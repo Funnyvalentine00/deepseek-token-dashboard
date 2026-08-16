@@ -18,7 +18,12 @@ function readRates(env) {
   try {
     const parsed = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return { ...DEFAULT_RATES }
-    return { ...DEFAULT_RATES, ...parsed }
+    const next = { ...DEFAULT_RATES }
+    for (const key of Object.keys(DEFAULT_RATES)) {
+      const value = parsed[key]
+      if (typeof value === 'number' && Number.isFinite(value)) next[key] = value
+    }
+    return next
   } catch {
     return { ...DEFAULT_RATES }
   }

@@ -39,6 +39,22 @@ const schema = z.object({
   balanceError: z.string().nullable(),
 })
 
+/**
+ * 纯函数：投影 view 输出。返回必须通过 {@link schema} 校验（schema.parse 失败会中断投影推送）。
+ * @param {ReturnType<typeof usageTotals>} totals usageTotals(state) 结果
+ * @param {ReturnType<typeof parseBalance>|null} balance 余额缓存
+ * @param {string|null} balanceError 余额错误
+ * @param {{inputMissCnyPerM:number,inputHitCnyPerM:number,outputCnyPerM:number}} rates
+ */
+function buildView(totals, balance, balanceError, rates) {
+  return {
+    tokens: totals,
+    costCny: estimateCost(totals, rates),
+    balance,
+    balanceError,
+  }
+}
+
 module.exports = {
   inject: ['sessionProjections', 'credentials', 'timer'],
   apply(ctx) {
@@ -80,19 +96,13 @@ module.exports = {
       schema,
       init: emptyUsage,
       apply: foldUsage,
-      view: (state) => {
-        const totals = usageTotals(state)
-        return {
-          tokens: totals,
-          costCny: estimateCost(totals, rates),
-          balance,
-          balanceError,
-        }
-      },
+      view: (state) => buildView(usageTotals(state), balance, balanceError, rates),
       stateVersion: 1,
     })
   },
 }
 
-// 暴露默认单价便于文档引用；实际值由 readRates 决定。
+// 测试接口：schema 与 view 纯函数（供 schema 一致性测试使用）。
+module.exports.schema = schema
+module.exports.buildView = buildView
 module.exports.DEFAULT_RATES = DEFAULT_RATES

@@ -7,12 +7,12 @@ function emptyUsage() {
 function foldUsage(state, event) {
   if (event.type !== 'assistant/message') return state
   const usage = event.usage
-  if (!usage || typeof usage.inputTokens !== 'number') return state
+  if (!usage || !Number.isFinite(usage.inputTokens)) return state
   return {
     input: state.input + usage.inputTokens,
-    output: state.output + (usage.outputTokens || 0) + (usage.reasoningTokens || 0),
-    cacheRead: state.cacheRead + (usage.cacheReadTokens || 0),
-    cacheWrite: state.cacheWrite + (usage.cacheWriteTokens || 0),
+    output: state.output + (Number.isFinite(usage.outputTokens) ? usage.outputTokens : 0) + (Number.isFinite(usage.reasoningTokens) ? usage.reasoningTokens : 0),
+    cacheRead: state.cacheRead + (Number.isFinite(usage.cacheReadTokens) ? usage.cacheReadTokens : 0),
+    cacheWrite: state.cacheWrite + (Number.isFinite(usage.cacheWriteTokens) ? usage.cacheWriteTokens : 0),
     calls: state.calls + 1,
   }
 }
