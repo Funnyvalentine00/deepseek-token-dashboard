@@ -81,7 +81,9 @@
 { input: number, output: number, cacheRead: number, cacheWrite: number, calls: number }
 ```
 
-`foldUsage` 只处理 `event.type === 'assistant/message' && event.usage`；不感兴趣的事件返回同一 state 引用（零下游工作）。
+`foldUsage` 只处理 `event.type === 'assistant/message'`，且从 `event.data.usage` 读取用量
+（SessionEvent 真实形状为 `{ type, time, data: { turn, step, message, usage } }`）；
+不感兴趣的事件返回同一 state 引用（零下游工作）。
 
 **TokenUsage 字段**（`dsh-llm/types`）：`inputTokens`（未命中输入，不含缓存）、`outputTokens`、
 `cacheReadTokens`（可选）、`cacheWriteTokens`（可选）、`reasoningTokens`（可选，并入输出）。

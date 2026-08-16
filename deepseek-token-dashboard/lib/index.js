@@ -97,7 +97,9 @@ module.exports = {
       init: emptyUsage,
       apply: foldUsage,
       view: (state) => buildView(usageTotals(state), balance, balanceError, rates),
-      stateVersion: 1,
+      // v2：折叠语义从 event.usage 改为 event.data.usage（SessionEvent 真实形状），
+      // 使持久化的 v1 全零检查点失效，重启后全量重放历史用量。
+      stateVersion: 2,
     })
   },
 }

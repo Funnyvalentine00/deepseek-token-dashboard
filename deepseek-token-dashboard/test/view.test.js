@@ -7,7 +7,8 @@ const { DEFAULT_RATES } = require('../lib/rates')
 const { parseBalance } = require('../lib/balance')
 
 const RATES = { ...DEFAULT_RATES }
-const EV = { type: 'assistant/message', usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 3 } }
+// 真实 SessionEvent 形状：usage 在 data.usage
+const EV = { type: 'assistant/message', time: 0, data: { turn: 1, step: 1, message: {}, usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 2, cacheWriteTokens: 3 } } }
 
 function viewFor(state, balance, balanceError, rates = RATES) {
   return buildView(usageTotals(state), balance, balanceError, rates)

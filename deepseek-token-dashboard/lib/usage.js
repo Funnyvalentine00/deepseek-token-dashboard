@@ -5,8 +5,9 @@ function emptyUsage() {
 }
 
 function foldUsage(state, event) {
+  // SessionEvent 形状：{ type, time, data: { turn, step, message, usage } }
   if (event.type !== 'assistant/message') return state
-  const usage = event.usage
+  const usage = event.data ? event.data.usage : undefined
   if (!usage || !Number.isFinite(usage.inputTokens)) return state
   return {
     input: state.input + usage.inputTokens,
