@@ -49,5 +49,4 @@ pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 npm test            # node:test，纯逻辑 TDD（usage/cost/rates/balance）
 ```
 
-架构与设计依据见
-`docs/superpowers/specs/2026-08-16-deepseek-token-dashboard-design.md`。
+架构与设计依据见 [docs/DESIGN.md](docs/DESIGN.md)，实现计划见 [docs/PLAN.md](docs/PLAN.md)。
