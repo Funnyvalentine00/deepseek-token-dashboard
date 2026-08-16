@@ -10,7 +10,6 @@
 | `releases/` | 各版本打包产物 `.tgz`，最新为 `deepseek-token-dashboard-1.4.0.tgz` |
 | `docs/specs/` | 设计文档（架构/数据流/测试策略） |
 | `docs/plans/` | 实现计划（TDD 任务分解） |
-| `private/` | 个人账单数据（DeepSeek 消费明细 CSV；git 忽略，不随仓库发布） |
 
 > 仓库 `master` 分支为开发工作区（含上述文档）；GitHub `main` 分支来自 `publish/dashboard` 子树分支（插件包为仓库根）。
 
