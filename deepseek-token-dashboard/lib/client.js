@@ -22,7 +22,7 @@ window.__ModuleLoader__.load({
     }
 
     var BAR_STYLE = {
-      display: 'flex', height: 4, borderRadius: 2, overflow: 'hidden',
+      display: 'flex', height: 7, borderRadius: 3, overflow: 'hidden',
       background: C.layer, border: '1px solid ' + C.border,
     }
 
@@ -81,14 +81,14 @@ window.__ModuleLoader__.load({
           title: tip,
           'aria-label': tip,
           style: {
-            width: 10, height: 10, borderRadius: 5, background: C.brand,
+            width: 12, height: 12, borderRadius: 6, background: C.brand,
             display: 'inline-block', alignSelf: 'center', flexShrink: 0,
           },
         })
       }
 
       var dot = React.createElement('span', {
-        style: { width: 7, height: 7, borderRadius: 4, background: C.brand, display: 'inline-block', marginRight: 4 },
+        style: { width: 8, height: 8, borderRadius: 4, background: C.brand, display: 'inline-block', marginRight: 4 },
       })
 
       var children = [
@@ -114,16 +114,16 @@ window.__ModuleLoader__.load({
           React.createElement('div', { key: 'util', style: { display: 'flex', alignItems: 'center', gap: 6 } },
             React.createElement('div', { style: Object.assign({}, BAR_STYLE, { flex: 1 }) },
               React.createElement('div', { style: { width: (ratio * 100).toFixed(1) + '%', background: utilColor, transition: 'width .4s ease' } })),
-            React.createElement('span', { style: { color: C.label2, fontSize: 10, fontVariantNumeric: 'tabular-nums', minWidth: 34, textAlign: 'right' } }, pct + '%')))
+            React.createElement('span', { style: { color: C.label2, fontSize: 11, fontVariantNumeric: 'tabular-nums', minWidth: 36, textAlign: 'right' } }, pct + '%')))
       }
 
       return React.createElement('div', {
         title: tip,
         style: {
-          display: 'flex', flexDirection: 'column', gap: 3,
-          fontSize: 11, lineHeight: '15px', color: C.label2,
-          padding: '3px 6px', whiteSpace: 'nowrap', userSelect: 'none',
-          borderRadius: 6, minWidth: 148,
+          display: 'flex', flexDirection: 'column', gap: 4,
+          fontSize: 12, lineHeight: '18px', color: C.label2,
+          padding: '4px 8px', whiteSpace: 'nowrap', userSelect: 'none',
+          borderRadius: 8, minWidth: 176,
         },
       }, children)
     }
