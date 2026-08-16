@@ -1,4 +1,4 @@
-﻿.npm-cache/
+.npm-cache/
 
 *.tgz
 
@@ -8,4 +8,10 @@
 # organized folders
 private/
 releases/
+
+.npm-cache-test/
+.agent-teams/
+.electron-cache/
+.electron-ud/
+.dsh-home/
 
