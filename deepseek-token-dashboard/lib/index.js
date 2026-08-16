@@ -1,0 +1,98 @@
+'use strict'
+
+const { z } = require('zod')
+const { emptyUsage, foldUsage, usageTotals } = require('./usage')
+const { estimateCost } = require('./cost')
+const { DEFAULT_RATES, readRates } = require('./rates')
+const { parseBalance } = require('./balance')
+
+const BALANCE_URL = 'https://api.deepseek.com/user/balance'
+const BALANCE_INTERVAL_MS = 60_000
+const BALANCE_TIMEOUT_MS = 15_000
+const API_KEY_ENV = 'DEEPSEEK_API_KEY'
+
+const balanceSchema = z.object({
+  isAvailable: z.boolean(),
+  currency: z.string(),
+  total: z.string().nullable(),
+  granted: z.string().nullable(),
+  toppedUp: z.string().nullable(),
+}).nullable()
+
+const schema = z.object({
+  tokens: z.object({
+    input: z.number(),
+    output: z.number(),
+    cacheRead: z.number(),
+    cacheWrite: z.number(),
+    total: z.number(),
+    calls: z.number(),
+  }),
+  costCny: z.object({
+    input: z.number(),
+    output: z.number(),
+    cacheRead: z.number(),
+    cacheWrite: z.number(),
+    total: z.number(),
+  }),
+  balance: balanceSchema,
+  balanceError: z.string().nullable(),
+})
+
+module.exports = {
+  inject: ['sessionProjections', 'credentials', 'timer'],
+  apply(ctx) {
+    const rates = readRates(process.env)
+
+    let balance = null
+    let balanceError = null
+
+    const refreshBalance = async () => {
+      try {
+        const credentials = ctx.get('credentials')
+        const resolved = credentials ? await credentials.resolve(API_KEY_ENV) : undefined
+        if (!resolved || !resolved.value) {
+          balanceError = '未配置 DEEPSEEK_API_KEY'
+          return
+        }
+        const res = await fetch(BALANCE_URL, {
+          headers: { Authorization: `Bearer ${resolved.value}` },
+          signal: AbortSignal.timeout(BALANCE_TIMEOUT_MS),
+        })
+        const text = await res.text()
+        if (!res.ok) {
+          balanceError = `HTTP ${res.status}`
+          return
+        }
+        balance = parseBalance(JSON.parse(text))
+        balanceError = null
+      } catch (err) {
+        balanceError = err instanceof Error ? err.message : String(err)
+      }
+    }
+
+    // 立即抓取一次，随后每 60s 刷新余额缓存；投影 view 读取该缓存。
+    refreshBalance()
+    ctx.timer.interval(refreshBalance, BALANCE_INTERVAL_MS)
+
+    ctx.sessionProjections.register({
+      key: 'tokenDashboard',
+      schema,
+      init: emptyUsage,
+      apply: foldUsage,
+      view: (state) => {
+        const totals = usageTotals(state)
+        return {
+          tokens: totals,
+          costCny: estimateCost(totals, rates),
+          balance,
+          balanceError,
+        }
+      },
+      stateVersion: 1,
+    })
+  },
+}
+
+// 暴露默认单价便于文档引用；实际值由 readRates 决定。
+module.exports.DEFAULT_RATES = DEFAULT_RATES
