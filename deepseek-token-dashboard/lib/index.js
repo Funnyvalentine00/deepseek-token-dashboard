@@ -2,7 +2,7 @@
 
 const { z } = require('zod')
 const { emptyUsage, foldUsage, usageTotals } = require('./usage')
-const { estimateCost } = require('./cost')
+const { emptyCost, accrueCost } = require('./cost')
 const { DEFAULT_RATES, resolveRates } = require('./rates')
 const { parseBalance } = require('./balance')
 
@@ -42,16 +42,18 @@ const schema = z.object({
 
 /**
  * 纯函数：投影 view 输出。返回必须通过 {@link schema} 校验（schema.parse 失败会中断投影推送）。
- * @param {ReturnType<typeof usageTotals>} totals usageTotals(state) 结果
+ * 花费不再在此按“当前单价”重算：costCny 是 apply 阶段按事件发生时段的单价逐事件累计的结果，
+ * 峰谷切换/调价不会改写历史花费。
+ * @param {ReturnType<typeof usageTotals>} totals usageTotals(state.tokens) 结果
+ * @param {ReturnType<typeof emptyCost>} costCny 已累计花费（元）
  * @param {ReturnType<typeof parseBalance>|null} balance 余额缓存
  * @param {string|null} balanceError 余额错误
- * @param {{inputMissCnyPerM:number,inputHitCnyPerM:number,outputCnyPerM:number}} rates
- * @param {string|null} model 当前模型 id（用于展示按哪个模型估算）
+ * @param {string|null} model 当前模型 id（仅用于展示）
  */
-function buildView(totals, balance, balanceError, rates, model) {
+function buildView(totals, costCny, balance, balanceError, model) {
   return {
     tokens: totals,
-    costCny: estimateCost(totals, rates),
+    costCny,
     balance,
     balanceError,
     model: model || 'unknown',
@@ -63,12 +65,12 @@ module.exports = {
   apply(ctx) {
     const DEFAULT_MODEL = 'deepseek-v4-flash'
     let model = DEFAULT_MODEL
-    let rates = resolveRates(model, process.env)
 
     let balance = null
     let balanceError = null
 
-    // 读取当前默认模型并据此自动选价（agentDefaultModel 为可选服务）。
+    // 读取当前默认模型并据此为事件选价（agentDefaultModel 为可选服务）。
+    // 事件不含模型字段，取折叠时点的当前选择；峰谷时段则严格按事件发生时间（event.time）判定。
     const refreshModel = () => {
       const adm = ctx.get('agentDefaultModel')
       if (adm) {
@@ -79,9 +81,26 @@ module.exports = {
           model = DEFAULT_MODEL
         }
       }
-      rates = resolveRates(model, process.env)
     }
     refreshModel()
+
+    // 事件发生时段的单价：模型 + 北京时间峰谷（按 event.time）+ 环境变量覆盖。
+    const ratesAt = (event) =>
+      resolveRates(model, process.env, typeof event.time === 'number' ? event.time : Date.now())
+
+    // v3：状态形状改为 { tokens, cost }；花费在 apply 阶段按事件发生时段的单价逐事件累计。
+    // 修复 v2 在 view 阶段按“当前时段”单价重算累计 token、导致峰时段花费随后续切换到
+    // 空闲时段被整体改写成半价的问题（如 ¥12 → ¥6）。
+    const initState = () => ({ tokens: emptyUsage(), cost: emptyCost() })
+    const applyState = (state, event) => {
+      if (event.type !== 'assistant/message') return state
+      const usage = event.data ? event.data.usage : undefined
+      if (!usage || !Number.isFinite(usage.inputTokens)) return state
+      return {
+        tokens: foldUsage(state.tokens, event),
+        cost: accrueCost(state.cost, event, ratesAt(event)),
+      }
+    }
 
     const refreshBalance = async () => {
       try {
@@ -107,7 +126,7 @@ module.exports = {
       }
     }
 
-    // 立即抓取一次，随后每 60s 刷新余额缓存与模型单价；投影 view 读取该缓存。
+    // 立即抓取一次，随后每 60s 刷新余额缓存与模型选择；投影 view 读取该缓存。
     refreshBalance()
     ctx.timer.interval(() => {
       refreshBalance()
@@ -117,12 +136,12 @@ module.exports = {
     ctx.sessionProjections.register({
       key: 'tokenDashboard',
       schema,
-      init: emptyUsage,
-      apply: foldUsage,
-      view: (state) => buildView(usageTotals(state), balance, balanceError, rates, model),
-      // v2：折叠语义从 event.usage 改为 event.data.usage（SessionEvent 真实形状），
-      // 使持久化的 v1 全零检查点失效，重启后全量重放历史用量。
-      stateVersion: 2,
+      init: initState,
+      apply: applyState,
+      view: (state) => buildView(usageTotals(state.tokens), state.cost, balance, balanceError, model),
+      // v3：折叠语义从“仅累计 token”改为“token + 按事件时段单价累计花费”，
+      // 使持久化的 v2 检查点失效，重启后全量重放历史用量并以各事件发生时段的单价重建花费。
+      stateVersion: 3,
     })
   },
 }

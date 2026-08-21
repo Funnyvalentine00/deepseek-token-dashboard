@@ -37,7 +37,7 @@ pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 | 项 | 方式 | 默认 |
 |---|---|---|
 | API Key | 复用宿主凭据 `DEEPSEEK_API_KEY`（`$HOME/.dsh/.credentials.yaml` 或环境变量） | — |
-| 单价（¥/百万 token） | **自动**：按当前模型 + 当前时段从内置单价表选取；环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`（JSON）可显式覆盖（优先级最高） | 见下表（峰谷定价，2026-08-17 起生效） |
+| 单价（¥/百万 token） | **自动**：按模型 + **事件发生时段的**峰谷价从内置单价表选取，逐事件累计（历史花费不随后续峰谷切换重算）；环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`（JSON）可显式覆盖（优先级最高） | 见下表（峰谷定价，2026-08-17 起生效） |
 | 模型自动重读 | 随 60s 刷新周期读取 `agentDefaultModel` 当前选择 | 60s |
 | 余额刷新间隔 | 代码常量 `BALANCE_INTERVAL_MS`（lib/index.js） | 60s |
 
@@ -55,6 +55,7 @@ pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 
 > 高峰时段 = 北京时间 9:00–12:00、14:00–18:00（空闲为其半价），自 2026-08-17 00:00 自动生效；
 > 花费为估算值，tooltip 标注所用模型；缓存写入无独立单价，按“未命中输入”计；
+> 每条用量按**事件发生时间**所在时段定格单价并累计，之后切到空闲/高峰都不会改写已记录花费；
 > 官方调价时更新内置 `MODEL_PRICES` 表（lib/rates.js）即可。
 
 ## 开发

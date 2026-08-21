@@ -71,19 +71,26 @@
 | 模块 | 职责 | 关键函数 |
 |---|---|---|
 | `lib/usage.js` | Token 用量折叠 | `emptyUsage()`, `foldUsage(state, event)`, `usageTotals(u)` |
-| `lib/cost.js` | 花费估算 | `estimateCost(usage, rates)` |
-| `lib/rates.js` | 单价来源 | `DEFAULT_RATES`, `readRates(env)` |
+| `lib/cost.js` | 花费估算与累计 | `estimateCost(usage, rates)`, `emptyCost()`, `accrueCost(state, event, rates)` |
+| `lib/rates.js` | 单价来源 | `DEFAULT_RATES`, `readRates(env)`, `resolveRates(model, env, now)` |
 | `lib/balance.js` | 余额解析/格式化 | `parseBalance(json)`, `formatBalance(balance)` |
 
-**usage 状态**（投影内部 state，plain JSON）：
+**投影 state**（内部 plain JSON，`stateVersion: 3`）：
 
 ```js
-{ input: number, output: number, cacheRead: number, cacheWrite: number, calls: number }
+{
+  tokens: { input: number, output: number, cacheRead: number, cacheWrite: number, calls: number },
+  cost:   { input: number, output: number, cacheRead: number, cacheWrite: number, total: number },
+}
 ```
 
-`foldUsage` 只处理 `event.type === 'assistant/message'`，且从 `event.data.usage` 读取用量
+`apply` 只处理 `event.type === 'assistant/message'`，且从 `event.data.usage` 读取用量
 （SessionEvent 真实形状为 `{ type, time, data: { turn, step, message, usage } }`）；
 不感兴趣的事件返回同一 state 引用（零下游工作）。
+**花费按事件发生时段的单价逐事件累计**：`accrueCost` 用 `resolveRates(model, env, event.time)`
+（北京时间峰谷 + 模型 + 环境变量覆盖）为该事件定格单价并累加进 `state.cost`；
+view 只读取累计值，**绝不**用“当前时段”单价对累计 token 重算——
+峰谷切换/调价不会改写已发生的历史花费。
 
 **TokenUsage 字段**（`dsh-llm/types`）：`inputTokens`（未命中输入，不含缓存）、`outputTokens`、
 `cacheReadTokens`（可选）、`cacheWriteTokens`（可选）、`reasoningTokens`（可选，并入输出）。
@@ -117,8 +124,10 @@ module.exports = {
 - `refreshBalance()`：`credentials.resolve('DEEPSEEK_API_KEY')` → 无密钥置 `error='未配置 DEEPSEEK_API_KEY'`；
   有密钥 → `fetch(url, { headers: { Authorization: 'Bearer ' + key } })` → `parseBalance`；
   捕获异常置结构化错误。用 `ctx.timer.interval(refreshBalance, 60000)`（返回 disposer 交给 effect）。
-- `ctx.sessionProjections.register({ key: 'tokenDashboard', schema, init: emptyUsage, apply: foldUsage, view, stateVersion: 1 })`。
-  - `view(state)`：`{ tokens: usageTotals(state), costCny: estimateCost(state, rates), balance: balanceCache.balance, balanceError: balanceCache.error }`。
+- `ctx.sessionProjections.register({ key: 'tokenDashboard', schema, init: initState, apply: applyState, view, stateVersion: 3 })`。
+  - `init`：`{ tokens: emptyUsage(), cost: emptyCost() }`。
+  - `apply`：折叠 token 的同时按 `event.time` 的峰谷单价累计花费（见 3.1）。
+  - `view(state)`：`{ tokens: usageTotals(state.tokens), costCny: state.cost, balance: balanceCache.balance, balanceError: balanceCache.error }`——花费直接读累计值，不做当前单价重算。
   - schema（zod）：`tokens` 与 `costCny` 为数字对象；`balance` 可空对象；`balanceError` 可空字符串。
 - 密钥安全：`Authorization` 头只在 Host 内存构造；RPC/投影值不含密钥。
 

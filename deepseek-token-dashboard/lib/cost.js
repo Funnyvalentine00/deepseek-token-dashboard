@@ -20,4 +20,41 @@ function estimateCost(totals, rates) {
   return { input, output, cacheRead, cacheWrite: 0, total }
 }
 
-module.exports = { estimateCost }
+/**
+ * 空花费累计状态（元）。
+ * @returns {{input:number,output:number,cacheRead:number,cacheWrite:number,total:number}}
+ */
+function emptyCost() {
+  return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }
+}
+
+/**
+ * 按事件发生时段的单价，把一次 assistant/message 用量的花费累加进状态。
+ * 关键：单价由调用方按 event.time（北京时间峰谷 + 模型 + 环境变量覆盖）在事件发生时解析，
+ * 之后峰谷切换或调价都不会改写已累计的历史花费。
+ * @param {{input:number,output:number,cacheRead:number,cacheWrite:number,total:number}} state 累计花费状态
+ * @param {{type:string,time:number,data?:{usage?:object}}} event SessionEvent
+ * @param {{inputMissCnyPerM:number,inputHitCnyPerM:number,outputCnyPerM:number}} rates 该事件发生时段的单价
+ * @returns {typeof state}
+ */
+function accrueCost(state, event, rates) {
+  const usage = event.data ? event.data.usage : undefined
+  if (!usage || !Number.isFinite(usage.inputTokens)) return state
+  const per = estimateCost({
+    input: usage.inputTokens,
+    output: (Number.isFinite(usage.outputTokens) ? usage.outputTokens : 0) + (Number.isFinite(usage.reasoningTokens) ? usage.reasoningTokens : 0),
+    cacheRead: Number.isFinite(usage.cacheReadTokens) ? usage.cacheReadTokens : 0,
+    cacheWrite: Number.isFinite(usage.cacheWriteTokens) ? usage.cacheWriteTokens : 0,
+    total: 0,
+    calls: 1,
+  }, rates)
+  return {
+    input: state.input + per.input,
+    output: state.output + per.output,
+    cacheRead: state.cacheRead + per.cacheRead,
+    cacheWrite: state.cacheWrite + per.cacheWrite,
+    total: state.total + per.total,
+  }
+}
+
+module.exports = { estimateCost, emptyCost, accrueCost }
