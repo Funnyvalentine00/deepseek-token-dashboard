@@ -1,46 +1,78 @@
-# DSH 测试工作区
+# deepseek-token-dashboard
 
-本目录是 **deepseek-token-dashboard** 插件（DSH Web 左下角 Token 用量/花费/余额仪表盘）的开发工作区。
+![version](https://img.shields.io/badge/version-1.5.1-4f8cff)
+![license](https://img.shields.io/badge/license-MIT-green)
+![tests](https://img.shields.io/badge/tests-36%20passed-brightgreen)
+![platform](https://img.shields.io/badge/platform-DSH%20Web-blue)
 
-## 目录结构
+DSH（DeepSeek Harness）插件：在 Web 界面左下角**实时显示当前会话**的 Token 用量、
+**预估花费**与 **DeepSeek 账户余额**，信息精简、不遮挡任何界面。
+
+## 特性
+
+- **Token 用量**：当前会话累计的 输入 / 输出 / 缓存读取 / 缓存写入 / 合计，
+  来自每次模型调用上报的真实 `usage`，经会话投影实时推送。
+- **预估花费（v1.5.1 修复）**：每条用量按**事件发生时间**所在时段的峰谷单价定格累计——
+  峰时段的花费不会在切到空闲时段后被改写成半价；环境变量可显式覆盖单价。
+- **账户余额**：DeepSeek 官方 `GET /user/balance`（总额 / 赠送 / 是否可用），每 60 秒刷新。
+- **紧凑读数 UI**：常驻侧边栏底部"设置"旁——Token 合计·花费、Token 构成堆叠条、
+  花费/余额利用率条；侧边栏收起时缩为状态圆点，悬停查看全部详情。
+
+## 定价规则（内置单价表）
+
+v4 模型（deepseek-v4-flash / deepseek-v4-pro）自 **2026-08-17 00:00** 起按**北京时间**峰谷定价：
+
+- 高峰时段：9:00–12:00、14:00–18:00
+- 空闲时段：高峰的**半价**
+- deepseek-chat / deepseek-reasoner：历史公开平铺价
+
+完整单价表与配置方式见 [deepseek-token-dashboard/README.md](deepseek-token-dashboard/README.md)。
+
+## 仓库结构
 
 | 路径 | 说明 |
 |---|---|
-| `deepseek-token-dashboard/` | 插件源码（CommonJS 静态 Cordis 插件；已发布 GitHub：`Funnyvalentine00/deepseek-token-dashboard`） |
-| `releases/` | 各版本打包产物 `.tgz`，最新为 `deepseek-token-dashboard-1.5.0.tgz` |
-| `docs/specs/` | 设计文档（架构/数据流/测试策略） |
-| `docs/plans/` | 实现计划（TDD 任务分解） |
+| `deepseek-token-dashboard/` | 插件源码（CommonJS 静态 Cordis 插件） |
+| `deepseek-token-dashboard/docs/` | 插件安装说明 / 设计文档 / 实现计划 |
+| `docs/` | 工作区设计规范与实现计划 |
+| `releases/` | 各版本打包产物 `.tgz`（最新 `deepseek-token-dashboard-1.5.1.tgz`，Git 已忽略） |
+| `.github/workflows/` | CI：`npm test` 自动验证 |
 
-> 仓库 `master` 分支为开发工作区（含上述文档）；GitHub `main` 分支来自 `publish/dashboard` 子树分支（插件包为仓库根）。
+## 安装
 
-## 常用操作
+```bash
+# 方式 A：已有 .tgz 包（推荐）
+cd "$HOME\.dsh\profiles\web"
+pnpm.cmd add <path-to>/deepseek-token-dashboard-1.5.1.tgz
 
-```powershell
-# 测试（纯逻辑 TDD：usage/cost/rates/balance/view，27 用例）
-cd deepseek-token-dashboard; npm.cmd test
-
-# 打包（最新版）
-npm.cmd pack ./deepseek-token-dashboard --cache "E:\dsh测试工作区\.npm-cache"
-
-# 安装到 profile（替换旧版）
-cd "$env:USERPROFILE\.dsh\profiles\web"
-Copy-Item "E:\dsh测试工作区\releases\deepseek-token-dashboard-1.4.0.tgz" .
-pnpm.cmd remove deepseek-token-dashboard
-pnpm.cmd add "./deepseek-token-dashboard-1.4.0.tgz"
-# 然后重启 dsh 生效
-
-# 同步到 GitHub
-git checkout publish/dashboard
-git diff <master-sha>^ <master-sha> -- deepseek-token-dashboard | git apply -p2
-git add -A; git commit -m "<msg>" --author="Funnyvalentine00 <1723998870@qq.com>"
-git checkout master
-git push origin publish/dashboard:main
+# 方式 B：通过 dsh 插件命令
+dsh plugin --profile web add deepseek-token-dashboard
 ```
 
-## 特性速览（v1.5.0）
+安装后确认 profile 的 `package.json` 中 `dsh.profile.bundles` 包含 `deepseek-token-dashboard`，
+然后**重启 dsh**（Host 插件与 Client bundle 在启动时加载），刷新浏览器页面。
 
-- 当前会话 Token 用量（输入/输出/缓存），实时投影推送
-- 预估花费：**按当前模型 + 当前时段自动选价**（内置 `MODEL_PRICES`：v4-flash / v4-pro 峰谷结构，
-  chat / reasoner 平铺价；v4 峰谷定价 2026-08-17 00:00 起按北京时间高峰/空闲自动生效），环境变量可显式覆盖
-- 账户余额：DeepSeek 官方 `/user/balance`，60s 刷新
-- UI：侧边栏底部"设置"旁紧凑读数 + 进度条，收起态圆点
+> PowerShell 执行策略默认拦截 `npm.ps1`/`pnpm.ps1`，请改用 `npm.cmd`/`pnpm.cmd`。
+> 卸载与故障排查见 [deepseek-token-dashboard/docs/INSTALL.md](deepseek-token-dashboard/docs/INSTALL.md)。
+
+## 配置
+
+| 项 | 方式 | 默认 |
+|---|---|---|
+| API Key | 复用宿主凭据 `DEEPSEEK_API_KEY`（`$HOME/.dsh/.credentials.yaml` 或环境变量） | — |
+| 单价 | 自动按 模型 + 事件发生时段 选价；`DEEPSEEK_TOKEN_DASHBOARD_RATES`（JSON）可覆盖 | 内置 `MODEL_PRICES` |
+| 余额刷新 | 代码常量 `BALANCE_INTERVAL_MS`（`lib/index.js`） | 60s |
+
+## 开发
+
+```bash
+cd deepseek-token-dashboard
+npm.cmd test     # node:test，36 个用例（usage / cost / rates / balance / view / accrue）
+```
+
+架构与设计依据见 [deepseek-token-dashboard/docs/DESIGN.md](deepseek-token-dashboard/docs/DESIGN.md)，
+实现计划见 [deepseek-token-dashboard/docs/PLAN.md](deepseek-token-dashboard/docs/PLAN.md)。
+
+## License
+
+[MIT](LICENSE)

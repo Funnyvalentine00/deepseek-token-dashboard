@@ -7,7 +7,8 @@ Token 使用量、预估花费与 DeepSeek 账户剩余额度。
 
 - **Token 用量**：当前选中会话累计的 输入 / 输出 / 缓存读取 / 缓存写入 / 合计（来自
   每次模型调用上报的真实 `usage`，经会话投影实时推送）。
-- **预估花费**：按 deepseek-chat 官方单价（每百万 token 人民币）估算，标注“估算”，
+- **预估花费**：按**模型 + 事件发生时段的峰谷单价**估算（每百万 token 人民币，内置
+  `MODEL_PRICES` 单价表），每条用量在发生时定格单价并累计——峰谷切换不会改写历史花费；
   可通过环境变量调整单价（见下）。
 - **账户余额**：DeepSeek 官方 `GET /user/balance`，显示总额 / 赠送 / 是否可用；
   每 60 秒刷新。
@@ -21,7 +22,7 @@ Token 使用量、预估花费与 DeepSeek 账户剩余额度。
 ```bash
 # 1. 安装包到 profile（本仓库已打包为 .tgz 并安装，见 docs/INSTALL.md）
 cd "$HOME\.dsh\profiles\web"
-pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
+pnpm add <path-to>/deepseek-token-dashboard-1.5.1.tgz
 
 # 2. 在 profile 的 package.json 中把 "deepseek-token-dashboard" 追加到 dsh.profile.bundles
 #    （包已内置 dsh.bundle.patch 声明与 cordis.patch.yml，启动器挂载插件行，无需额外配置）
@@ -61,7 +62,7 @@ pnpm add <path-to>/deepseek-token-dashboard-1.1.0.tgz
 ## 开发
 
 ```bash
-npm test            # node:test，纯逻辑 TDD（usage/cost/rates/balance）
+npm test            # node:test，纯逻辑 TDD（usage/cost/rates/balance/view/accrue，36 用例）
 ```
 
 架构与设计依据见 [docs/DESIGN.md](docs/DESIGN.md)，实现计划见 [docs/PLAN.md](docs/PLAN.md)。
