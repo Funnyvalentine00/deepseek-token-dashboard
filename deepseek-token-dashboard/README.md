@@ -22,7 +22,7 @@ Token 使用量、预估花费与 DeepSeek 账户剩余额度。
 ```bash
 # 1. 安装包到 profile（本仓库已打包为 .tgz 并安装，见 docs/INSTALL.md）
 cd "$HOME\.dsh\profiles\web"
-pnpm add <path-to>/deepseek-token-dashboard-1.5.1.tgz
+pnpm add <path-to>/deepseek-token-dashboard-1.6.0.tgz
 
 # 2. 在 profile 的 package.json 中把 "deepseek-token-dashboard" 追加到 dsh.profile.bundles
 #    （包已内置 dsh.bundle.patch 声明与 cordis.patch.yml，启动器挂载插件行，无需额外配置）
@@ -38,11 +38,11 @@ pnpm add <path-to>/deepseek-token-dashboard-1.5.1.tgz
 | 项 | 方式 | 默认 |
 |---|---|---|
 | API Key | 复用宿主凭据 `DEEPSEEK_API_KEY`（`$HOME/.dsh/.credentials.yaml` 或环境变量） | — |
-| 单价（¥/百万 token） | **自动**：按模型 + **事件发生时段的**峰谷价从内置单价表选取，逐事件累计（历史花费不随后续峰谷切换重算）；环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`（JSON）可显式覆盖（优先级最高） | 见下表（峰谷定价，2026-08-17 起生效） |
+| 单价（¥/百万 token） | **自动**：按模型 + **事件发生时段的**峰谷价（含周末谷时优惠）从内置单价表选取，逐事件累计（历史花费不随后续时段切换重算）；环境变量 `DEEPSEEK_TOKEN_DASHBOARD_RATES`（JSON）可显式覆盖（优先级最高） | 见下表（峰谷定价 2026-08-17 起，周末优惠 2026-08-23 起） |
 | 模型自动重读 | 随 60s 刷新周期读取 `agentDefaultModel` 当前选择 | 60s |
 | 余额刷新间隔 | 代码常量 `BALANCE_INTERVAL_MS`（lib/index.js） | 60s |
 
-**内置单价表**（每百万 token，人民币；来源：官方定价页 2026-08-16 抓取 + 账单校准）：
+**内置单价表**（每百万 token，人民币；来源：官方定价页 + 账单校准；2026-08-23 起含周末优惠）：
 
 | 模型 | 时段 | 缓存命中 | 缓存未命中 | 输出 |
 |---|---|---|---|---|
@@ -52,17 +52,19 @@ pnpm add <path-to>/deepseek-token-dashboard-1.5.1.tgz
 | deepseek-v4-pro | 现行价（8-17 前） | ¥0.025 | ¥3 | ¥6 |
 | deepseek-v4-pro | 空闲时段 | ¥0.15 | ¥4.5 | ¥13.5 |
 | deepseek-v4-pro | 高峰时段 | ¥0.30 | ¥9.0 | ¥27.0 |
+| deepseek-v4-flash-vision-exp | 与 deepseek-v4-flash 完全一致（含峰谷/周末） | | | |
 | deepseek-chat / reasoner | 历史公开价（旧模型） | ¥0.5 / ¥1 | ¥2 / ¥4 | ¥8 / ¥16 |
 
-> 高峰时段 = 北京时间 9:00–12:00、14:00–18:00（空闲为其半价），自 2026-08-17 00:00 自动生效；
+> 高峰时段 = 北京时间 **工作日** 9:00–12:00、14:00–18:00（空闲为其半价），自 2026-08-17 00:00 自动生效；
+> **周末优惠**：自 2026-08-23 00:00 起，周六/周日全天按空闲（谷时）价计费，不设高峰；
 > 花费为估算值，tooltip 标注所用模型；缓存写入无独立单价，按“未命中输入”计；
-> 每条用量按**事件发生时间**所在时段定格单价并累计，之后切到空闲/高峰都不会改写已记录花费；
+> 每条用量按**事件发生时间**所在时段定格单价并累计，之后切到空闲/高峰/周末都不会改写已记录花费；
 > 官方调价时更新内置 `MODEL_PRICES` 表（lib/rates.js）即可。
 
 ## 开发
 
 ```bash
-npm test            # node:test，纯逻辑 TDD（usage/cost/rates/balance/view/accrue，36 用例）
+npm test            # node:test，纯逻辑 TDD（usage/cost/rates/balance/view/accrue，40 用例）
 ```
 
 架构与设计依据见 [docs/DESIGN.md](docs/DESIGN.md)，实现计划见 [docs/PLAN.md](docs/PLAN.md)。

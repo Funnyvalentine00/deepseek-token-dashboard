@@ -44,6 +44,12 @@ test('生效前事件按 legacy 价记账', () => {
   assert.equal(s.total, 3)
 })
 
+test('周末优惠生效后：周日白天按空闲价记账（不再按钟点高峰）', () => {
+  const SUN_T = Date.parse('2026-08-23T10:00:00+08:00') // 周日 10:00
+  const s = accrueCost(emptyCost(), ev(SUN_T, USAGE), ratesAt('deepseek-v4-flash', SUN_T))
+  assert.equal(s.total, 6) // 1.5 + 4.5
+})
+
 test('cacheRead/cacheWrite 按命中/未命中分项累计', () => {
   const u = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 1_000_000, cacheWriteTokens: 1_000_000 }
   const s = accrueCost(emptyCost(), ev(OFFPEAK_T, u), ratesAt('deepseek-v4-flash', OFFPEAK_T))

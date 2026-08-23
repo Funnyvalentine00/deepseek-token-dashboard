@@ -1,8 +1,8 @@
 # deepseek-token-dashboard
 
-![version](https://img.shields.io/badge/version-1.5.1-4f8cff)
+![version](https://img.shields.io/badge/version-1.6.0-4f8cff)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![tests](https://img.shields.io/badge/tests-36%20passed-brightgreen)
+![tests](https://img.shields.io/badge/tests-40%20passed-brightgreen)
 ![platform](https://img.shields.io/badge/platform-DSH%20Web-blue)
 
 DSH（DeepSeek Harness）插件：在 Web 界面左下角**实时显示当前会话**的 Token 用量、
@@ -20,10 +20,11 @@ DSH（DeepSeek Harness）插件：在 Web 界面左下角**实时显示当前会
 
 ## 定价规则（内置单价表）
 
-v4 模型（deepseek-v4-flash / deepseek-v4-pro）自 **2026-08-17 00:00** 起按**北京时间**峰谷定价：
+v4 模型（deepseek-v4-flash / deepseek-v4-pro / deepseek-v4-flash-vision-exp，后两者价格与 flash 一致）自 **2026-08-17 00:00** 起按**北京时间**峰谷定价：
 
-- 高峰时段：9:00–12:00、14:00–18:00
+- 高峰时段：**工作日** 9:00–12:00、14:00–18:00
 - 空闲时段：高峰的**半价**
+- **周末优惠（2026-08-23 00:00 起）**：周六/周日全天按空闲价计费，不设高峰
 - deepseek-chat / deepseek-reasoner：历史公开平铺价
 
 完整单价表与配置方式见 [deepseek-token-dashboard/README.md](deepseek-token-dashboard/README.md)。
@@ -35,7 +36,7 @@ v4 模型（deepseek-v4-flash / deepseek-v4-pro）自 **2026-08-17 00:00** 起�
 | `deepseek-token-dashboard/` | 插件源码（CommonJS 静态 Cordis 插件） |
 | `deepseek-token-dashboard/docs/` | 插件安装说明 / 设计文档 / 实现计划 |
 | `docs/` | 工作区设计规范与实现计划 |
-| `releases/` | 各版本打包产物 `.tgz`（最新 `deepseek-token-dashboard-1.5.1.tgz`，Git 已忽略） |
+| `releases/` | 各版本打包产物 `.tgz`（最新 `deepseek-token-dashboard-1.6.0.tgz`，Git 已忽略） |
 | `.github/workflows/` | CI：`npm test` 自动验证 |
 
 ## 安装
@@ -43,7 +44,7 @@ v4 模型（deepseek-v4-flash / deepseek-v4-pro）自 **2026-08-17 00:00** 起�
 ```bash
 # 方式 A：已有 .tgz 包（推荐）
 cd "$HOME\.dsh\profiles\web"
-pnpm.cmd add <path-to>/deepseek-token-dashboard-1.5.1.tgz
+pnpm.cmd add <path-to>/deepseek-token-dashboard-1.6.0.tgz
 
 # 方式 B：通过 dsh 插件命令
 dsh plugin --profile web add deepseek-token-dashboard
@@ -67,7 +68,7 @@ dsh plugin --profile web add deepseek-token-dashboard
 
 ```bash
 cd deepseek-token-dashboard
-npm.cmd test     # node:test，36 个用例（usage / cost / rates / balance / view / accrue）
+npm.cmd test     # node:test，40 个用例（usage / cost / rates / balance / view / accrue）
 ```
 
 架构与设计依据见 [deepseek-token-dashboard/docs/DESIGN.md](deepseek-token-dashboard/docs/DESIGN.md)，

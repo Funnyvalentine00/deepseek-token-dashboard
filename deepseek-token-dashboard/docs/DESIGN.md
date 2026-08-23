@@ -88,9 +88,14 @@
 （SessionEvent 真实形状为 `{ type, time, data: { turn, step, message, usage } }`）；
 不感兴趣的事件返回同一 state 引用（零下游工作）。
 **花费按事件发生时段的单价逐事件累计**：`accrueCost` 用 `resolveRates(model, env, event.time)`
-（北京时间峰谷 + 模型 + 环境变量覆盖）为该事件定格单价并累加进 `state.cost`；
+（北京时间峰谷 + 周末谷时优惠 + 模型 + 环境变量覆盖）为该事件定格单价并累加进 `state.cost`；
 view 只读取累计值，**绝不**用“当前时段”单价对累计 token 重算——
 峰谷切换/调价不会改写已发生的历史花费。
+
+**选价顺序**（`lib/rates.js` `entryRates`）：峰谷定价生效（2026-08-17 00:00）前用 legacy 平铺价；
+生效后周六/周日且已过周末优惠生效点（2026-08-23 00:00）一律用空闲价；
+其余按北京时间钟点高峰（工作日 9-12、14-18）选 peak / offPeak。
+`deepseek-v4-flash-vision-exp` 与 flash 同价（官方定价页，2026-08-21 上架）。
 
 **TokenUsage 字段**（`dsh-llm/types`）：`inputTokens`（未命中输入，不含缓存）、`outputTokens`、
 `cacheReadTokens`（可选）、`cacheWriteTokens`（可选）、`reasoningTokens`（可选，并入输出）。
