@@ -75,12 +75,13 @@
 | `lib/rates.js` | 单价来源 | `DEFAULT_RATES`, `readRates(env)`, `resolveRates(model, env, now)` |
 | `lib/balance.js` | 余额解析/格式化 | `parseBalance(json)`, `formatBalance(balance)` |
 
-**投影 state**（内部 plain JSON，`stateVersion: 3`）：
+**投影 state**（内部 plain JSON，`stateVersion: 4`）：
 
 ```js
 {
   tokens: { input: number, output: number, cacheRead: number, cacheWrite: number, calls: number },
   cost:   { input: number, output: number, cacheRead: number, cacheWrite: number, total: number },
+  balanceAtStart: number | null,  // 首次用量事件时点抓取的账户余额快照（CNY）
 }
 ```
 
@@ -91,6 +92,10 @@
 （北京时间峰谷 + 周末谷时优惠 + 模型 + 环境变量覆盖）为该事件定格单价并累加进 `state.cost`；
 view 只读取累计值，**绝不**用“当前时段”单价对累计 token 重算——
 峰谷切换/调价不会改写已发生的历史花费。
+**余额基准快照**：`/user/balance` 返回的是“当前剩余”（已扣掉本会话花费），直接
+“花费 ÷ 当前余额”会产生假超支（会话花 ¥7、剩余 ¥5 时误报超支，实际起始 ¥12）。
+故 `apply` 在首个用量事件（或余额首次可用）时把余额存入 `balanceAtStart`，客户端比率
+用「花费 ÷ 会话起始余额」，且基准只在缺失时补一次、之后不再漂移。
 
 **选价顺序**（`lib/rates.js` `entryRates`）：峰谷定价生效（2026-08-17 00:00）前用 legacy 平铺价；
 生效后周六/周日且已过周末优惠生效点（2026-08-23 00:00）一律用空闲价；
@@ -129,11 +134,11 @@ module.exports = {
 - `refreshBalance()`：`credentials.resolve('DEEPSEEK_API_KEY')` → 无密钥置 `error='未配置 DEEPSEEK_API_KEY'`；
   有密钥 → `fetch(url, { headers: { Authorization: 'Bearer ' + key } })` → `parseBalance`；
   捕获异常置结构化错误。用 `ctx.timer.interval(refreshBalance, 60000)`（返回 disposer 交给 effect）。
-- `ctx.sessionProjections.register({ key: 'tokenDashboard', schema, init: initState, apply: applyState, view, stateVersion: 3 })`。
-  - `init`：`{ tokens: emptyUsage(), cost: emptyCost() }`。
-  - `apply`：折叠 token 的同时按 `event.time` 的峰谷单价累计花费（见 3.1）。
-  - `view(state)`：`{ tokens: usageTotals(state.tokens), costCny: state.cost, balance: balanceCache.balance, balanceError: balanceCache.error }`——花费直接读累计值，不做当前单价重算。
-  - schema（zod）：`tokens` 与 `costCny` 为数字对象；`balance` 可空对象；`balanceError` 可空字符串。
+- `ctx.sessionProjections.register({ key: 'tokenDashboard', schema, init: initState, apply: applyState, view, stateVersion: 4 })`。
+  - `init`：`{ tokens: emptyUsage(), cost: emptyCost(), balanceAtStart: null }`。
+  - `apply`：折叠 token 的同时按 `event.time` 的峰谷单价累计花费，并在余额首次可用时补记 `balanceAtStart`（见 3.1）。
+  - `view(state)`：`{ tokens: usageTotals(state.tokens), costCny: state.cost, balanceAtStart: state.balanceAtStart, balance: balanceCache.balance, balanceError: balanceCache.error, model, modelKnown }`——花费与余额基准均读定格值，不做当前值重算。
+  - schema（zod）：`tokens` 与 `costCny` 为数字对象；`balance` 可空对象；`balanceError` 可空字符串；`modelKnown` 布尔；`balanceAtStart` 可空数字。
 - 密钥安全：`Authorization` 头只在 Host 内存构造；RPC/投影值不含密钥。
 
 ### 3.3 Client bundle `lib/client.js`

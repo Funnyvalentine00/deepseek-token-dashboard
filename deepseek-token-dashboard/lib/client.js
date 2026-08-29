@@ -60,15 +60,16 @@ window.__ModuleLoader__.load({
       ]
       var visible = segs.filter(function (s) { return s.v > 0 })
 
-      // 花费/余额利用率：真实比例（不钳制），条宽封顶 100%，超支显示真实倍数
-      var balTotal = b && b.total !== null ? parseFloat(b.total) : NaN
+      // 花费/会话起始余额利用率：分母用会话开始时的余额快照（当前余额已扣掉本会话花费，
+      // 直接相除会出现“花费 ¥7 > 剩余 ¥5”的假超支）；条宽封顶 100%，超支显示真实倍数
+      var balStart = Number.isFinite(dash.balanceAtStart) && dash.balanceAtStart > 0 ? dash.balanceAtStart : NaN
       // 仅 CNY 余额参与比例，避免人民币花费/外币余额混算
-      var hasBal = Number.isFinite(balTotal) && balTotal > 0 && b.currency === 'CNY'
-      var rawRatio = hasBal ? cost / balTotal : 0
+      var hasBal = Number.isFinite(balStart) && !!b && b.currency === 'CNY'
+      var rawRatio = hasBal ? cost / balStart : 0
       var pct = Math.round(rawRatio * 1000) / 10
       var barPct = Math.min(rawRatio, 1) * 100
       var utilColor = rawRatio >= 1 ? C.error : rawRatio >= 0.5 ? C.warn : C.ok
-      var over = hasBal && rawRatio > 1 ? cost - balTotal : 0
+      var over = hasBal && rawRatio > 1 ? cost - balStart : 0
 
       var balanceTip = b && b.total !== null
         ? (b.currency === 'CNY' ? '¥' : b.currency + ' ') + b.total + (b.isAvailable ? '' : '（不可用）')
@@ -84,7 +85,8 @@ window.__ModuleLoader__.load({
       var tip = '当前会话 Token ' + fmtNum(t.total) +
         '（输入 ' + fmtNum(t.input) + ' / 输出 ' + fmtNum(t.output) + ' / 缓存 ' + fmtNum((t.cacheRead || 0) + (t.cacheWrite || 0)) + '）' +
         ' · 花费 ¥' + costShown + modelNote +
-        ' · 余额 ' + balanceTip +
+        ' · 会话起始余额 ¥' + (hasBal ? fmtMoney(balStart) : '–') +
+        ' · 当前余额 ' + balanceTip +
         (over > 0 ? ' · 已超支 ¥' + fmtMoney(over) : '')
 
       if (!wide) {

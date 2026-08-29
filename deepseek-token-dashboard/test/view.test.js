@@ -15,8 +15,8 @@ const EV = { type: 'assistant/message', time: 0, data: { turn: 1, step: 1, messa
 const TOKENS = () => usageTotals(foldUsage(emptyUsage(), EV))
 const COST = () => accrueCost(emptyCost(), EV, RATES)
 
-function viewFor(state, balance, balanceError, cost = COST(), model = 'deepseek-v4-flash') {
-  return buildView(state, cost, balance, balanceError, model)
+function viewFor(state, balance, balanceError, cost = COST(), model = 'deepseek-v4-flash', balanceAtStart = null) {
+  return buildView(state, cost, balanceAtStart, balance, balanceError, model)
 }
 
 test('投影 view 输出始终通过 schema 校验（边界组合）', () => {
@@ -36,8 +36,17 @@ test('投影 view 输出始终通过 schema 校验（边界组合）', () => {
 })
 
 test('schema 拒绝非数字 token（防 NaN 泄漏）', () => {
-  const bad = { tokens: { input: NaN, output: 1, cacheRead: 0, cacheWrite: 0, total: NaN, calls: 1 }, costCny: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }, balance: null, balanceError: null, model: 'deepseek-v4-flash', modelKnown: true }
+  const bad = { tokens: { input: NaN, output: 1, cacheRead: 0, cacheWrite: 0, total: NaN, calls: 1 }, costCny: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }, balance: null, balanceError: null, model: 'deepseek-v4-flash', modelKnown: true, balanceAtStart: null }
   assert.equal(schema.safeParse(bad).success, false)
+})
+
+test('buildView 透传会话起始余额快照（假超支回归依据）', () => {
+  const v = viewFor(TOKENS(), null, null, COST(), 'deepseek-v4-flash', 12.0)
+  assert.equal(v.balanceAtStart, 12.0)
+  assert.equal(schema.safeParse(v).success, true)
+  const vNull = viewFor(TOKENS(), null, null)
+  assert.equal(vNull.balanceAtStart, null)
+  assert.equal(schema.safeParse(vNull).success, true)
 })
 
 test('buildView 输出携带 model 字段', () => {
@@ -59,7 +68,7 @@ test('buildView 透传已累计花费，不按当前单价重算（峰谷回归�
   // 峰值价累计出的花费，即使后续“当前”已是空闲价，view 也必须原样透传
   const peakRates = { inputMissCnyPerM: 3, inputHitCnyPerM: 0.1, outputCnyPerM: 9 }
   const peakCost = accrueCost(emptyCost(), EV, peakRates)
-  const v = buildView(TOKENS(), peakCost, null, null, 'deepseek-v4-flash')
+  const v = buildView(TOKENS(), peakCost, null, null, null, 'deepseek-v4-flash')
   assert.deepEqual(v.costCny, peakCost)
   assert.equal(schema.safeParse(v).success, true)
 })

@@ -39,6 +39,7 @@ const schema = z.object({
   balanceError: z.string().nullable(),
   model: z.string(),
   modelKnown: z.boolean(),
+  balanceAtStart: z.number().nullable(),
 })
 
 /**
@@ -47,11 +48,12 @@ const schema = z.object({
  * 峰谷切换/调价不会改写历史花费。
  * @param {ReturnType<typeof usageTotals>} totals usageTotals(state.tokens) 结果
  * @param {ReturnType<typeof emptyCost>} costCny 已累计花费（元）
- * @param {ReturnType<typeof parseBalance>|null} balance 余额缓存
+ * @param {number|null} balanceAtStart 会话起始余额快照（首次用量时点抓取，用于“花费/起始余额”比率）
+ * @param {ReturnType<typeof parseBalance>|null} balance 余额缓存（当前剩余）
  * @param {string|null} balanceError 余额错误
  * @param {string|null} model 当前模型 id（仅用于展示）
  */
-function buildView(totals, costCny, balance, balanceError, model) {
+function buildView(totals, costCny, balanceAtStart, balance, balanceError, model) {
   const key = typeof model === 'string' ? model.trim().toLowerCase() : ''
   return {
     tokens: totals,
@@ -60,6 +62,7 @@ function buildView(totals, costCny, balance, balanceError, model) {
     balanceError,
     model: model || 'unknown',
     modelKnown: !!MODEL_PRICES[key],
+    balanceAtStart,
   }
 }
 
@@ -94,15 +97,24 @@ module.exports = {
     // v3：状态形状改为 { tokens, cost }；花费在 apply 阶段按事件发生时段的单价逐事件累计。
     // 修复 v2 在 view 阶段按“当前时段”单价重算累计 token、导致峰时段花费随后续切换到
     // 空闲时段被整体改写成半价的问题（如 ¥12 → ¥6）。
-    const initState = () => ({ tokens: emptyUsage(), cost: emptyCost() })
+    // v4：状态增加 balanceAtStart——首次用量事件时点抓取账户余额快照。
+    // /user/balance 返回的是“当前剩余”（已扣掉本会话花费），直接用“花费/当前余额”会产生
+    // 假超支（如会话花 ¥7、剩余 ¥5 → 误报已超支，实际起始余额是 ¥12）。
+    const initState = () => ({ tokens: emptyUsage(), cost: emptyCost(), balanceAtStart: null })
     const applyState = (state, event) => {
       if (event.type !== 'assistant/message') return state
       const usage = event.data ? event.data.usage : undefined
       if (!usage || !Number.isFinite(usage.inputTokens)) return state
-      return {
+      const next = {
         tokens: foldUsage(state.tokens, event),
         cost: accrueCost(state.cost, event, ratesAt(event)),
+        balanceAtStart: state.balanceAtStart,
       }
+      // 余额快照只在缺失时补一次（含重启重放场景：用当时的余额，之后不再漂移）。
+      if (next.balanceAtStart == null && balance && balance.total !== null) {
+        next.balanceAtStart = parseFloat(balance.total)
+      }
+      return next
     }
 
     const refreshBalance = async () => {
@@ -141,10 +153,10 @@ module.exports = {
       schema,
       init: initState,
       apply: applyState,
-      view: (state) => buildView(usageTotals(state.tokens), state.cost, balance, balanceError, model),
-      // v3：折叠语义从“仅累计 token”改为“token + 按事件时段单价累计花费”，
-      // 使持久化的 v2 检查点失效，重启后全量重放历史用量并以各事件发生时段的单价重建花费。
-      stateVersion: 3,
+      view: (state) => buildView(usageTotals(state.tokens), state.cost, state.balanceAtStart, balance, balanceError, model),
+      // v4：状态形状新增 balanceAtStart（起始余额快照），使持久化的 v3 检查点失效、
+      // 重启后全量重放历史用量；花费与余额基准均在各事件发生时定格。
+      stateVersion: 4,
     })
   },
 }
