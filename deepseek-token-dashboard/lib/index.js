@@ -3,7 +3,7 @@
 const { z } = require('zod')
 const { emptyUsage, foldUsage, usageTotals } = require('./usage')
 const { emptyCost, accrueCost } = require('./cost')
-const { DEFAULT_RATES, resolveRates } = require('./rates')
+const { DEFAULT_RATES, MODEL_PRICES, resolveRates } = require('./rates')
 const { parseBalance } = require('./balance')
 
 const BALANCE_URL = 'https://api.deepseek.com/user/balance'
@@ -38,6 +38,7 @@ const schema = z.object({
   balance: balanceSchema,
   balanceError: z.string().nullable(),
   model: z.string(),
+  modelKnown: z.boolean(),
 })
 
 /**
@@ -51,12 +52,14 @@ const schema = z.object({
  * @param {string|null} model 当前模型 id（仅用于展示）
  */
 function buildView(totals, costCny, balance, balanceError, model) {
+  const key = typeof model === 'string' ? model.trim().toLowerCase() : ''
   return {
     tokens: totals,
     costCny,
     balance,
     balanceError,
     model: model || 'unknown',
+    modelKnown: !!MODEL_PRICES[key],
   }
 }
 

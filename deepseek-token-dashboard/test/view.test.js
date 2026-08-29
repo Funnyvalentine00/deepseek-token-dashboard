@@ -36,7 +36,7 @@ test('投影 view 输出始终通过 schema 校验（边界组合）', () => {
 })
 
 test('schema 拒绝非数字 token（防 NaN 泄漏）', () => {
-  const bad = { tokens: { input: NaN, output: 1, cacheRead: 0, cacheWrite: 0, total: NaN, calls: 1 }, costCny: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }, balance: null, balanceError: null, model: 'deepseek-v4-flash' }
+  const bad = { tokens: { input: NaN, output: 1, cacheRead: 0, cacheWrite: 0, total: NaN, calls: 1 }, costCny: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }, balance: null, balanceError: null, model: 'deepseek-v4-flash', modelKnown: true }
   assert.equal(schema.safeParse(bad).success, false)
 })
 
@@ -44,6 +44,15 @@ test('buildView 输出携带 model 字段', () => {
   const v = viewFor(TOKENS(), null, null, COST(), 'deepseek-v4-pro')
   assert.equal(v.model, 'deepseek-v4-pro')
   assert.equal(schema.safeParse(v).success, true)
+})
+
+test('buildView 标记模型是否在内置单价表（未知模型提示依据）', () => {
+  const known = viewFor(TOKENS(), null, null, COST(), 'deepseek-v4-flash-vision-exp')
+  assert.equal(known.modelKnown, true)
+  const unknown = viewFor(TOKENS(), null, null, COST(), 'some-new-model')
+  assert.equal(unknown.modelKnown, false)
+  assert.equal(unknown.model, 'some-new-model')
+  assert.equal(schema.safeParse(unknown).success, true)
 })
 
 test('buildView 透传已累计花费，不按当前单价重算（峰谷回归）', () => {

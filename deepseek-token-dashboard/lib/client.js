@@ -50,6 +50,7 @@ window.__ModuleLoader__.load({
       var c = dash.costCny || null
       var b = dash.balance
       var cost = c ? c.total : 0
+      var costShown = c ? fmtMoney(cost) : '–'
 
       // Token 构成堆叠条：输入=品牌蓝 / 输出=绿 / 缓存(读+写)=灰
       var segs = [
@@ -59,12 +60,15 @@ window.__ModuleLoader__.load({
       ]
       var visible = segs.filter(function (s) { return s.v > 0 })
 
-      // 花费/余额利用率
+      // 花费/余额利用率：真实比例（不钳制），条宽封顶 100%，超支显示真实倍数
       var balTotal = b && b.total !== null ? parseFloat(b.total) : NaN
-      var hasBal = Number.isFinite(balTotal) && balTotal > 0
-      var ratio = hasBal ? Math.min(cost / balTotal, 1) : 0
-      var pct = Math.round(ratio * 1000) / 10
-      var utilColor = ratio >= 0.9 ? C.error : ratio >= 0.5 ? C.warn : C.ok
+      // 仅 CNY 余额参与比例，避免人民币花费/外币余额混算
+      var hasBal = Number.isFinite(balTotal) && balTotal > 0 && b.currency === 'CNY'
+      var rawRatio = hasBal ? cost / balTotal : 0
+      var pct = Math.round(rawRatio * 1000) / 10
+      var barPct = Math.min(rawRatio, 1) * 100
+      var utilColor = rawRatio >= 1 ? C.error : rawRatio >= 0.5 ? C.warn : C.ok
+      var over = hasBal && rawRatio > 1 ? cost - balTotal : 0
 
       var balanceTip = b && b.total !== null
         ? (b.currency === 'CNY' ? '¥' : b.currency + ' ') + b.total + (b.isAvailable ? '' : '（不可用）')
@@ -72,11 +76,16 @@ window.__ModuleLoader__.load({
 
       var model = dash.model || 'unknown'
       var shortModel = model.replace(/^deepseek-/, '')
+      var modelKnown = dash.modelKnown !== false
+      var modelNote = modelKnown
+        ? '（按 ' + model + ' 各事件发生时段的单价累计）'
+        : '（' + model + ' 不在内置单价表，按默认价估算）'
 
       var tip = '当前会话 Token ' + fmtNum(t.total) +
         '（输入 ' + fmtNum(t.input) + ' / 输出 ' + fmtNum(t.output) + ' / 缓存 ' + fmtNum((t.cacheRead || 0) + (t.cacheWrite || 0)) + '）' +
-        ' · 花费 ¥' + fmtMoney(cost) + '（按 ' + model + ' 单价估算）' +
-        ' · 余额 ' + balanceTip
+        ' · 花费 ¥' + costShown + modelNote +
+        ' · 余额 ' + balanceTip +
+        (over > 0 ? ' · 已超支 ¥' + fmtMoney(over) : '')
 
       if (!wide) {
         // 收起态（56px rail）：只显示一个状态圆点，悬停查看详情。
@@ -102,9 +111,9 @@ window.__ModuleLoader__.load({
             'Token ',
             React.createElement('span', { style: { color: C.label, fontWeight: 600, fontVariantNumeric: 'tabular-nums' } }, fmtNum(t.total))),
           React.createElement('span', { style: { color: C.label, fontVariantNumeric: 'tabular-nums', display: 'flex', alignItems: 'baseline', gap: 4 } },
-            '¥' + fmtMoney(cost),
+            '¥' + costShown,
             model !== 'unknown'
-              ? React.createElement('span', { style: { color: C.label2, fontSize: 10 } }, shortModel)
+              ? React.createElement('span', { style: { color: modelKnown ? C.label2 : C.warn, fontSize: 10 } }, shortModel)
               : null)),
         // 第二行：Token 构成堆叠条
         React.createElement('div', { key: 'comp', style: BAR_STYLE },
@@ -120,8 +129,8 @@ window.__ModuleLoader__.load({
         children.push(
           React.createElement('div', { key: 'util', style: { display: 'flex', alignItems: 'center', gap: 6 } },
             React.createElement('div', { style: Object.assign({}, BAR_STYLE, { flex: 1 }) },
-              React.createElement('div', { style: { width: (ratio * 100).toFixed(1) + '%', background: utilColor, transition: 'width .4s ease' } })),
-            React.createElement('span', { style: { color: C.label2, fontSize: 11, fontVariantNumeric: 'tabular-nums', minWidth: 36, textAlign: 'right' } }, pct + '%')))
+              React.createElement('div', { style: { width: barPct.toFixed(1) + '%', background: utilColor, transition: 'width .4s ease' } })),
+            React.createElement('span', { style: { color: over > 0 ? C.error : C.label2, fontSize: 11, fontVariantNumeric: 'tabular-nums', minWidth: 42, textAlign: 'right' } }, pct + '%')))
       }
 
       return React.createElement('div', {
